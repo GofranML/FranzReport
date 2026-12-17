@@ -1,15 +1,39 @@
-# FranzReport
+<p align="center">
+  <img src="./docs/assets/banner.svg" alt="FranzReport Banner" width="100%" />
+</p>
 
-Aplikasi desktop manajemen keuangan multi-proyek berbasis **Rust + Tauri v2 + SQLite + React**, dirancang ringan tanpa animasi, aman dengan autentikasi PIN, dan dilengkapi database anti-modifikasi.
+<p align="center">
+  <a href="https://github.com/GofranML/FranzReport/releases/latest">
+    <img src="https://img.shields.io/badge/Release-v2.0.0-2563EB?style=for-the-badge" alt="Release v2.0.0" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0F172A?style=for-the-badge" alt="Windows x64" />
+  <img src="https://img.shields.io/badge/Built%20With-Rust%20%2B%20Tauri%20v2-EA580C?style=for-the-badge" alt="Rust + Tauri v2" />
+  <img src="https://img.shields.io/badge/Database-SQLite%20Tamper--Proof-059669?style=for-the-badge" alt="SQLite Tamper-Proof" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/GofranML/FranzReport/releases/download/v2.0.0/FranzReport_2.0.0_x64-setup.exe">
+    <strong>⬇️ Download Installer Windows (FranzReport_2.0.0_x64-setup.exe)</strong>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/GofranML/FranzReport/releases/latest">
+    <strong>📦 Semua Rilis (GitHub Releases)</strong>
+  </a>
+</p>
 
 ---
 
-## Download Aplikasi (Windows x64)
+## Tampilan Aplikasi
 
-Unduh installer resmi versi terbaru langsung dari GitHub Releases:
+### Dashboard Eksekutif & Sidebar Baru (Ringan Tanpa Animasi)
+<p align="center">
+  <img src="./docs/assets/preview-app.svg" alt="Tampilan Dashboard FranzReport" width="100%" />
+</p>
 
-- **Halaman Releases Terbaru**: [Download FranzReport Releases](https://github.com/GofranML/FranzReport/releases/latest)
-- **Direct Installer (Windows 64-bit)**: [`FranzReport_2.0.0_x64-setup.exe`](https://github.com/GofranML/FranzReport/releases/download/v2.0.0/FranzReport_2.0.0_x64-setup.exe)
+### Login PIN, Ekspor PDF/Excel Ber-Watermark & Database Anti-Modifikasi
+<p align="center">
+  <img src="./docs/assets/preview-security.svg" alt="Login PIN, Ekspor & Keamanan Database FranzReport" width="100%" />
+</p>
 
 ---
 
@@ -41,7 +65,7 @@ Unduh installer resmi versi terbaru langsung dari GitHub Releases:
 
 ## Panduan Instalasi & Migrasi Data Lama
 
-1. Jalankan `FranzReport_2.0.0_x64-setup.exe` untuk menginstal aplikasi.
+1. Unduh dan jalankan [`FranzReport_2.0.0_x64-setup.exe`](https://github.com/GofranML/FranzReport/releases/download/v2.0.0/FranzReport_2.0.0_x64-setup.exe) untuk menginstal aplikasi.
 2. Pada saat pertama kali dibuka, daftarkan **Akun Developer Pertama** (Nama Lengkap + PIN 4–8 digit).
 3. *(Opsional — Migrasi dari aplikasi web lama)*:
    - Buka menu **Laporan & Database** → **Migrasi Aplikasi Lama (Khusus Developer)**.

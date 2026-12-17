@@ -1,0 +1,88 @@
+<svg width="960" height="240" viewBox="0 0 960 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.75; }
+    }
+    @keyframes barGrow1 {
+      0%, 100% { transform: scaleY(0.85); }
+      50% { transform: scaleY(1.05); }
+    }
+    @keyframes barGrow2 {
+      0%, 100% { transform: scaleY(1.0); }
+      50% { transform: scaleY(0.82); }
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-320px); }
+      100% { transform: translateX(980px); }
+    }
+    .glow { animation: pulseGlow 4s ease-in-out infinite; }
+    .bar1 { transform-origin: 50% 70%; animation: barGrow1 3s ease-in-out infinite; }
+    .bar2 { transform-origin: 50% 70%; animation: barGrow2 3s ease-in-out infinite; }
+    .shimmer-line { animation: shimmer 4.5s linear infinite; }
+  </style>
+
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="960" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B111E"/>
+      <stop offset="55%" stop-color="#101828"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="shimmerGrad" x1="0" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect width="960" height="240" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <rect width="960" height="240" fill="url(#bgGrad)"/>
+
+    <!-- Subtle grid -->
+    <g stroke="#1E293B" stroke-width="1" opacity="0.55">
+      <line x1="0" y1="60" x2="960" y2="60"/>
+      <line x1="0" y1="120" x2="960" y2="120"/>
+      <line x1="0" y1="180" x2="960" y2="180"/>
+      <line x1="160" y1="0" x2="160" y2="240"/>
+      <line x1="320" y1="0" x2="320" y2="240"/>
+      <line x1="480" y1="0" x2="480" y2="240"/>
+      <line x1="640" y1="0" x2="640" y2="240"/>
+      <line x1="800" y1="0" x2="800" y2="240"/>
+    </g>
+
+    <!-- Animated ambient glow -->
+    <circle cx="150" cy="120" r="130" fill="#2563EB" opacity="0.18" class="glow"/>
+    <rect x="0" y="0" width="260" height="240" fill="url(#shimmerGrad)" class="shimmer-line"/>
+
+    <!-- Official Logo -->
+    <g transform="translate(72, 68)">
+      <rect width="96" height="96" rx="24" fill="#2563EB"/>
+      <rect x="6" y="6" width="84" height="84" rx="19" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="2"/>
+      <path d="M24 67V29H50V36.5H32.5V44.8H47V52.3H32.5V67H24Z" fill="white"/>
+      <rect x="56" y="45" width="7.2" height="22" fill="#93C5FD" class="bar1"/>
+      <rect x="68" y="33" width="7.2" height="34" fill="white" class="bar2"/>
+    </g>
+
+    <!-- Title & Subtitle -->
+    <text x="196" y="106" fill="#FFFFFF" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="42" font-weight="800" letter-spacing="-0.5">FranzReport</text>
+    <text x="196" y="140" fill="#94A3B8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="17" font-weight="500">Native Rust Desktop Financial Management Platform</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(196, 162)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="128" height="28" rx="14" fill="#1E293B" stroke="#334155"/>
+      <text x="64" y="18" fill="#60A5FA" text-anchor="middle">100% Native Rust</text>
+
+      <rect x="138" y="0" width="144" height="28" rx="14" fill="#1E293B" stroke="#334155"/>
+      <text x="210" y="18" fill="#34D399" text-anchor="middle">Tamper-Proof DB</text>
+
+      <rect x="292" y="0" width="166" height="28" rx="14" fill="#1E293B" stroke="#334155"/>
+      <text x="375" y="18" fill="#FBBF24" text-anchor="middle">PDF &amp; XLSX Watermark</text>
+
+      <rect x="468" y="0" width="136" height="28" rx="14" fill="#1E293B" stroke="#334155"/>
+      <text x="536" y="18" fill="#E2E8F0" text-anchor="middle">Zero-Animation UI</text>
+    </g>
+  </g>
+</svg>
