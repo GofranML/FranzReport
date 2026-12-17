@@ -1,4 +1,4 @@
-export const APP_VERSION = "2.2.0";
+export const APP_VERSION = "2.2.1";
 
 export interface ChangelogEntry {
   version: string;
@@ -8,6 +8,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    version: "2.2.1",
+    date: "18 Des 2026",
+    title: "Perbaikan Tampilan Kolom PIN Login",
+    items: [
+      "Memperbaiki jarak huruf placeholder pada kolom PIN Login agar rapi dan tidak terpotong.",
+    ],
+  },
   {
     version: "2.2.0",
     date: "18 Des 2026",

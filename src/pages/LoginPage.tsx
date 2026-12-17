@@ -148,7 +148,9 @@ export const LoginPage: React.FC = () => {
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
                 placeholder="Masukkan 4–8 digit PIN"
-                className="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-base font-mono tracking-[0.4em] focus:outline-none focus:border-blue-600"
+                className={`w-full px-4 py-3 rounded-xl border border-slate-300 text-center focus:outline-none focus:border-blue-600 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs ${
+                  pin ? "text-base font-mono tracking-[0.4em]" : "text-sm font-sans tracking-normal"
+                }`}
                 autoFocus
                 required
               />
