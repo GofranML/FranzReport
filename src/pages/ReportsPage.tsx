@@ -4,6 +4,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  FolderKanban,
   HardDrive,
   ShieldAlert,
   ShieldCheck,
@@ -15,22 +16,30 @@ import { api } from "../lib/tauri";
 import type { DbInfo } from "../types";
 
 export const ReportsPage: React.FC = () => {
-  const { activeProjectId, currentUser, refreshTick, triggerRefresh, toast } = useApp();
+  const { activeProjectId, projects, currentUser, refreshTick, triggerRefresh, toast } = useApp();
+  const [exportProjectId, setExportProjectId] = useState<string | null>(activeProjectId);
   const [dbInfo, setDbInfo] = useState<DbInfo | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setExportProjectId(activeProjectId);
+  }, [activeProjectId]);
 
   useEffect(() => {
     api.getDbInfo().then(setDbInfo).catch(() => {});
   }, [refreshTick]);
 
+  const selectedProject = projects.find((p) => p.id === exportProjectId) ?? null;
+  const fileSuffix = selectedProject ? selectedProject.code : "Semua_Proyek";
+
   const handlePdf = async () => {
-    const out = await api.saveFile("FranzReport_Laporan_Keuangan.pdf", [
+    const out = await api.saveFile(`FranzReport_${fileSuffix}.pdf`, [
       { name: "PDF Document", extensions: ["pdf"] },
     ]);
     if (!out) return;
     try {
       setBusy(true);
-      await api.exportPdfReport(activeProjectId, out);
+      await api.exportPdfReport(exportProjectId, out);
       toast.success("Laporan PDF Ber-Watermark Berhasil Dibuat", out);
       await triggerRefresh();
     } catch (err) {
@@ -41,13 +50,13 @@ export const ReportsPage: React.FC = () => {
   };
 
   const handleExcel = async () => {
-    const out = await api.saveFile("FranzReport_Laporan_Keuangan.xlsx", [
+    const out = await api.saveFile(`FranzReport_${fileSuffix}.xlsx`, [
       { name: "Excel Workbook", extensions: ["xlsx"] },
     ]);
     if (!out) return;
     try {
       setBusy(true);
-      await api.exportExcelReport(activeProjectId, out);
+      await api.exportExcelReport(exportProjectId, out);
       toast.success("Laporan Excel Ber-Watermark Berhasil Dibuat", out);
       await triggerRefresh();
     } catch (err) {
@@ -110,6 +119,33 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Project Scope Selector for Export */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <FolderKanban className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Lingkup Proyek untuk Ekspor</h3>
+            <p className="text-xs text-slate-500">
+              Pilih semua proyek atau proyek tertentu sebelum mengekspor PDF / Excel.
+            </p>
+          </div>
+        </div>
+        <select
+          value={exportProjectId ?? ""}
+          onChange={(e) => setExportProjectId(e.target.value || null)}
+          className="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600"
+        >
+          <option value="">Semua Proyek (Portofolio Gabungan)</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.code} — {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* 2 Export Choices: PDF & XLSX */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-4">

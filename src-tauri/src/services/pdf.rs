@@ -7,13 +7,11 @@ use crate::models::SessionUser;
 use crate::services::financial::{get_category_budget_analysis, get_summary_metrics};
 use crate::services::security::sha256_hex;
 
-// Standard PDF padding string (32 bytes per PDF 1.7 spec Algorithm 2)
 const PDF_PADDING: [u8; 32] = [
     0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
     0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A,
 ];
 
-//Minimal MD5 implementation (RFC 1321) for PDF 1.4 Standard Security Handler (V=2, R=3)
 fn md5(data: &[u8]) -> [u8; 16] {
     const S: [u32; 64] = [
         7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
@@ -107,7 +105,6 @@ fn pad_password(pw: &[u8]) -> [u8; 32] {
 }
 
 struct PdfSecurity {
-    file_id: [u8; 16],
     o_entry: [u8; 32],
     u_entry: [u8; 32],
     p_val: i32,
@@ -116,7 +113,7 @@ struct PdfSecurity {
 
 impl PdfSecurity {
     fn new(owner_pw: &[u8], file_id: [u8; 16]) -> Self {
-        let p_val: i32 = -1852; // Allows high-res print, forbids modify/copy/annotations
+        let p_val: i32 = -1852;
         let owner_padded = pad_password(owner_pw);
         let mut digest = md5(&owner_padded);
         for _ in 0..50 {
@@ -161,7 +158,6 @@ impl PdfSecurity {
         u_entry[16..].copy_from_slice(&PDF_PADDING[..16]);
 
         Self {
-            file_id,
             o_entry,
             u_entry,
             p_val,
@@ -221,6 +217,145 @@ fn trunc(s: &str, max: usize) -> String {
     out
 }
 
+struct PdfCanvas {
+    pages: Vec<String>,
+    current: String,
+    y: i32,
+    wm_text: String,
+}
+
+impl PdfCanvas {
+    fn new(wm_text: String) -> Self {
+        let mut c = Self {
+            pages: Vec::new(),
+            current: String::new(),
+            y: 800,
+            wm_text,
+        };
+        c.begin_page_watermark();
+        c
+    }
+
+    fn begin_page_watermark(&mut self) {
+        self.current.push_str("q\n0.90 0.92 0.95 rg\n/F2 20 Tf\n");
+        for wy in [180, 420, 660] {
+            self.current.push_str(&format!(
+                "BT 0.7071 0.7071 -0.7071 0.7071 95 {wy} Tm ({}) Tj ET\n",
+                pdf_escape(&self.wm_text)
+            ));
+        }
+        self.current.push_str("Q\n");
+    }
+
+    fn ensure_space(&mut self, needed: i32) {
+        if self.y - needed < 56 {
+            let finished = std::mem::take(&mut self.current);
+            self.pages.push(finished);
+            self.y = 795;
+            self.begin_page_watermark();
+        }
+    }
+
+    fn draw_banner(&mut self, title: &str, meta1: &str, meta2: &str) {
+        self.current.push_str("0.06 0.09 0.16 rg 36 744 523 64 re f\n");
+        self.current.push_str(&format!(
+            "BT /F2 13 Tf 1 1 1 rg 48 786 Td ({}) Tj ET\n",
+            pdf_escape(title)
+        ));
+        self.current.push_str(&format!(
+            "BT /F1 8 Tf 0.80 0.85 0.92 rg 48 768 Td ({}) Tj ET\n",
+            pdf_escape(meta1)
+        ));
+        self.current.push_str(&format!(
+            "BT /F1 7.5 Tf 0.65 0.72 0.82 rg 48 754 Td ({}) Tj ET\n",
+            pdf_escape(meta2)
+        ));
+        self.y = 726;
+    }
+
+    fn draw_section(&mut self, title: &str) {
+        self.ensure_space(34);
+        self.y -= 6;
+        let rect_y = self.y - 4;
+        self.current
+            .push_str(&format!("0.93 0.96 1.00 rg 36 {rect_y} 523 18 re f\n"));
+        self.current
+            .push_str(&format!("0.15 0.39 0.92 rg 36 {rect_y} 4 18 re f\n"));
+        self.current.push_str(&format!(
+            "BT /F2 9.5 Tf 0.06 0.09 0.16 rg 46 {} Td ({}) Tj ET\n",
+            self.y + 1,
+            pdf_escape(title)
+        ));
+        self.y -= 20;
+    }
+
+    fn draw_table_header(&mut self, text: &str) {
+        self.ensure_space(20);
+        let rect_y = self.y - 4;
+        self.current
+            .push_str(&format!("0.11 0.16 0.27 rg 36 {rect_y} 523 16 re f\n"));
+        self.current.push_str(&format!(
+            "BT /F2 7.5 Tf 1 1 1 rg 42 {} Td ({}) Tj ET\n",
+            self.y,
+            pdf_escape(text)
+        ));
+        self.y -= 17;
+    }
+
+    fn draw_row(&mut self, text: &str, zebra: bool, bold: bool) {
+        self.ensure_space(16);
+        if zebra {
+            let rect_y = self.y - 3;
+            self.current
+                .push_str(&format!("0.97 0.98 0.99 rg 36 {rect_y} 523 14 re f\n"));
+        }
+        let font = if bold { "/F2" } else { "/F1" };
+        self.current.push_str(&format!(
+            "BT {font} 7.5 Tf 0.12 0.16 0.23 rg 42 {} Td ({}) Tj ET\n",
+            self.y,
+            pdf_escape(text)
+        ));
+        self.y -= 14;
+    }
+
+    fn draw_sub_row(&mut self, text: &str) {
+        self.ensure_space(13);
+        self.current.push_str(&format!(
+            "BT /F1 7 Tf 0.39 0.45 0.55 rg 52 {} Td ({}) Tj ET\n",
+            self.y,
+            pdf_escape(text)
+        ));
+        self.y -= 12;
+    }
+
+    fn finish(mut self, actor_name: &str, generated_at: &str, db_seal_short: &str, doc_hash_short: &str) -> Vec<Vec<u8>> {
+        if !self.current.is_empty() {
+            self.pages.push(self.current);
+        }
+        let total_pages = self.pages.len().max(1);
+        self.pages
+            .into_iter()
+            .enumerate()
+            .map(|(idx, mut body)| {
+                let footer = format!(
+                    "FRANZREPORT OFFICIAL | Diekspor: {} ({}) | Segel DB: {} | Doc: {} | Hal {}/{}",
+                    actor_name,
+                    generated_at,
+                    db_seal_short,
+                    doc_hash_short,
+                    idx + 1,
+                    total_pages
+                );
+                body.push_str(&format!(
+                    "0.88 0.90 0.94 RG 0.5 w 36 40 m 559 40 l S\nBT /F1 7 Tf 0.39 0.45 0.55 rg 36 28 Td ({}) Tj ET\n",
+                    pdf_escape(&footer)
+                ));
+                body.into_bytes()
+            })
+            .collect()
+    }
+}
+
 pub fn generate_pdf_report(
     conn: &Connection,
     project_id: Option<&str>,
@@ -254,193 +389,249 @@ pub fn generate_pdf_report(
     let doc_hash_short: String = doc_hash.chars().take(16).collect();
     let db_seal_short: String = db_seal_hash.chars().take(16).collect();
 
-    // Build logical lines across pages (A4: 595 x 842 pt)
-    let mut lines: Vec<(bool, String)> = Vec::new();
-    lines.push((true, "FRANZREPORT - LAPORAN KEUANGAN RESMI".to_string()));
-    lines.push((false, format!("Lingkup: {scope_label}")));
-    lines.push((false, format!("Diekspor oleh: {} ({}) | Waktu: {}", actor.name, actor.role, generated_at)));
-    lines.push((false, format!("Segel DB: {db_seal_short} | Hash Dokumen: {doc_hash_short}")));
-    lines.push((false, "------------------------------------------------------------------------------------".to_string()));
-    lines.push((true, "1. RINGKASAN EKSEKUTIF (KPI)".to_string()));
-    lines.push((false, format!("Total Pagu Anggaran       : {}", format_idr(summary.total_budget))));
-    lines.push((false, format!("Total Realisasi Belanja   : {}", format_idr(summary.total_realized_expenses))));
-    lines.push((false, format!("Sisa Pagu Anggaran        : {}", format_idr(summary.remaining_budget))));
-    lines.push((false, format!("Utilisasi Anggaran        : {:.2}%", summary.budget_utilization_rate)));
-    lines.push((false, format!("Total Kas Masuk (Income)  : {}", format_idr(summary.total_income))));
-    lines.push((false, format!("Total Arus Kas Keluar     : {}", format_idr(summary.total_cash_outflow))));
-    lines.push((false, format!("Sisa Kewajiban Bayar      : {}", format_idr(summary.outstanding_liabilities))));
-    lines.push((false, format!("Saldo Kas Riil Tersedia   : {}", format_idr(summary.available_cash_balance))));
-    lines.push((false, String::new()));
-
-    lines.push((true, "2. ANALISIS ANGGARAN PER KATEGORI".to_string()));
-    if categories.is_empty() {
-        lines.push((false, "Belum ada kategori anggaran.".to_string()));
-    } else {
-        lines.push((true, format!("{:<22} {:>16} {:>16} {:>16} {:>8}", "Kategori", "Pagu", "Realisasi", "Sisa", "Status")));
-        for c in &categories {
-            lines.push((
-                false,
-                format!(
-                    "{:<22} {:>16} {:>16} {:>16} {:>8}",
-                    trunc(&c.category, 22),
-                    format_idr(c.allocated_amount),
-                    format_idr(c.realized_amount),
-                    format_idr(c.remaining_amount),
-                    trunc(&c.status, 8)
-                ),
-            ));
-        }
-    }
-    lines.push((false, String::new()));
-
-    // Purchase Orders
-    lines.push((true, "3. DAFTAR PURCHASE ORDER (PO)".to_string()));
-    {
-        let sql = if pid.is_some() {
-            "SELECT transactionId, COALESCE(orderDate,''), COALESCE(marketplace,'Umum'), orderTotal, paymentStatus
-             FROM PurchaseOrder WHERE isDeleted = 0 AND projectId = ?1 ORDER BY createdAt DESC LIMIT 100"
-        } else {
-            "SELECT transactionId, COALESCE(orderDate,''), COALESCE(marketplace,'Umum'), orderTotal, paymentStatus
-             FROM PurchaseOrder WHERE isDeleted = 0 ORDER BY createdAt DESC LIMIT 100"
-        };
-        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
-        let mut rows = if let Some(p) = pid {
-            stmt.query(params![p])
-        } else {
-            stmt.query([])
-        }
-        .map_err(|e| e.to_string())?;
-        let mut count = 0;
-        while let Some(r) = rows.next().map_err(|e| e.to_string())? {
-            if count == 0 {
-                lines.push((true, format!("{:<18} {:<12} {:<16} {:>16} {:>10}", "ID Transaksi", "Tanggal", "Marketplace", "Total", "Status")));
-            }
-            let tid: String = r.get(0).unwrap_or_default();
-            let dt: String = r.get(1).unwrap_or_default();
-            let mkt: String = r.get(2).unwrap_or_default();
-            let tot: i64 = r.get(3).unwrap_or(0);
-            let st: String = r.get(4).unwrap_or_default();
-            lines.push((
-                false,
-                format!(
-                    "{:<18} {:<12} {:<16} {:>16} {:>10}",
-                    trunc(&tid, 18),
-                    trunc(&dt, 10),
-                    trunc(&mkt, 16),
-                    format_idr(tot),
-                    trunc(&st, 10)
-                ),
-            ));
-            count += 1;
-        }
-        if count == 0 {
-            lines.push((false, "Belum ada Purchase Order.".to_string()));
-        }
-    }
-    lines.push((false, String::new()));
-
-    // Direct Expenses
-    lines.push((true, "4. PENGELUARAN LANGSUNG (NON-PO)".to_string()));
-    {
-        let sql = if pid.is_some() {
-            "SELECT expenseNumber, expenseDate, title, amount, paymentStatus
-             FROM DirectExpense WHERE isDeleted = 0 AND projectId = ?1 ORDER BY createdAt DESC LIMIT 100"
-        } else {
-            "SELECT expenseNumber, expenseDate, title, amount, paymentStatus
-             FROM DirectExpense WHERE isDeleted = 0 ORDER BY createdAt DESC LIMIT 100"
-        };
-        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
-        let mut rows = if let Some(p) = pid {
-            stmt.query(params![p])
-        } else {
-            stmt.query([])
-        }
-        .map_err(|e| e.to_string())?;
-        let mut count = 0;
-        while let Some(r) = rows.next().map_err(|e| e.to_string())? {
-            if count == 0 {
-                lines.push((true, format!("{:<16} {:<12} {:<22} {:>16} {:>10}", "No. Biaya", "Tanggal", "Judul", "Jumlah", "Status")));
-            }
-            let num: String = r.get(0).unwrap_or_default();
-            let dt: String = r.get(1).unwrap_or_default();
-            let title: String = r.get(2).unwrap_or_default();
-            let amt: i64 = r.get(3).unwrap_or(0);
-            let st: String = r.get(4).unwrap_or_default();
-            lines.push((
-                false,
-                format!(
-                    "{:<16} {:<12} {:<22} {:>16} {:>10}",
-                    trunc(&num, 16),
-                    trunc(&dt, 10),
-                    trunc(&title, 22),
-                    format_idr(amt),
-                    trunc(&st, 10)
-                ),
-            ));
-            count += 1;
-        }
-        if count == 0 {
-            lines.push((false, "Belum ada Pengeluaran Langsung.".to_string()));
-        }
-    }
-
-    // Paginate lines (46 lines per page)
-    let lines_per_page = 46usize;
-    let total_pages = lines.len().div_ceil(lines_per_page).max(1);
-    let mut page_streams: Vec<Vec<u8>> = Vec::with_capacity(total_pages);
-
     let wm_text = format!(
         "FRANZREPORT OFFICIAL  |  {}  |  {}",
         actor.name.to_uppercase(),
         &generated_at[..10]
     );
+    let mut canvas = PdfCanvas::new(wm_text);
 
-    for page_idx in 0..total_pages {
-        let start = page_idx * lines_per_page;
-        let end = ((page_idx + 1) * lines_per_page).min(lines.len());
-        let mut s = String::new();
+    canvas.draw_banner(
+        "FRANZREPORT - LAPORAN KEUANGAN RESMI",
+        &format!("Lingkup: {}", trunc(&scope_label, 88)),
+        &format!(
+            "Diekspor: {} ({}) | Waktu: {} | Segel: {} | Doc: {}",
+            actor.name, actor.role, generated_at, db_seal_short, doc_hash_short
+        ),
+    );
 
-        // 1. Diagonal tiled watermark across page (light slate gray, 45 deg)
-        s.push_str("q\n0.88 0.90 0.93 rg\n/F2 22 Tf\n");
-        for wy in [180, 420, 660] {
-            s.push_str(&format!(
-                "BT 0.7071 0.7071 -0.7071 0.7071 95 {wy} Tm ({}) Tj ET\n",
-                pdf_escape(&wm_text)
-            ));
-        }
-        s.push_str("Q\n");
-
-        // 2. Main report text
-        let mut y = 785i32;
-        for (is_bold, text) in &lines[start..end] {
-            let font = if *is_bold { "/F2" } else { "/F1" };
-            let size = if *is_bold { 9 } else { 8 };
-            s.push_str(&format!(
-                "BT {font} {size} Tf 0.06 0.09 0.16 rg 40 {y} Td ({}) Tj ET\n",
-                pdf_escape(text)
-            ));
-            y -= 15;
-        }
-
-        // 3. Footer verification stamp
-        let footer = format!(
-            "FRANZREPORT OFFICIAL | Diekspor: {} ({}) | Segel DB: {} | Doc: {} | Hal {}/{}",
-            actor.name,
-            generated_at,
-            db_seal_short,
-            doc_hash_short,
-            page_idx + 1,
-            total_pages
-        );
-        s.push_str(&format!(
-            "BT /F1 7 Tf 0.39 0.45 0.55 rg 40 28 Td ({}) Tj ET\n",
-            pdf_escape(&footer)
-        ));
-
-        page_streams.push(s.into_bytes());
+    // 1. Ringkasan Eksekutif
+    canvas.draw_section("1. RINGKASAN EKSEKUTIF (KPI)");
+    let kpis = [
+        ("Total Pagu Anggaran", format_idr(summary.total_budget)),
+        ("Total Realisasi Belanja", format_idr(summary.total_realized_expenses)),
+        ("Sisa Pagu Anggaran", format_idr(summary.remaining_budget)),
+        ("Utilisasi Anggaran", format!("{:.2}%", summary.budget_utilization_rate)),
+        ("Total Kas Masuk (Income)", format_idr(summary.total_income)),
+        ("Total Arus Kas Keluar (Paid)", format_idr(summary.total_cash_outflow)),
+        ("Sisa Kewajiban Bayar", format_idr(summary.outstanding_liabilities)),
+        ("Saldo Kas Riil Tersedia", format_idr(summary.available_cash_balance)),
+    ];
+    for (idx, (label, val)) in kpis.iter().enumerate() {
+        canvas.draw_row(&format!("{:<34} : {}", label, val), idx % 2 == 1, idx == 7);
     }
 
-    // Build PDF objects & encrypt with RC4-128
+    // 2. Analisis Anggaran
+    canvas.draw_section("2. ANALISIS ANGGARAN PER KATEGORI");
+    if categories.is_empty() {
+        canvas.draw_row("Belum ada kategori anggaran.", false, false);
+    } else {
+        canvas.draw_table_header(&format!(
+            "{:<24} {:>16} {:>16} {:>16} {:>8} {:>10}",
+            "Kategori", "Pagu", "Realisasi", "Sisa", "Pakai%", "Status"
+        ));
+        for (idx, c) in categories.iter().enumerate() {
+            canvas.draw_row(
+                &format!(
+                    "{:<24} {:>16} {:>16} {:>16} {:>7.1}% {:>10}",
+                    trunc(&c.category, 24),
+                    format_idr(c.allocated_amount),
+                    format_idr(c.realized_amount),
+                    format_idr(c.remaining_amount),
+                    c.utilization_rate,
+                    trunc(&c.status, 10)
+                ),
+                idx % 2 == 1,
+                false,
+            );
+        }
+    }
+
+    // 3. Purchase Orders (with Nama Pembeli & Item breakdown)
+    canvas.draw_section("3. DAFTAR PURCHASE ORDER (PO) & NAMA PEMBELI");
+    {
+        let sql = if pid.is_some() {
+            "SELECT id, transactionId, COALESCE(orderDate,''), COALESCE(purchaserName,'-'), COALESCE(marketplace,'Umum'), orderTotal, paidAmount, paymentStatus
+             FROM PurchaseOrder WHERE isDeleted = 0 AND projectId = ?1 ORDER BY createdAt DESC LIMIT 120"
+        } else {
+            "SELECT id, transactionId, COALESCE(orderDate,''), COALESCE(purchaserName,'-'), COALESCE(marketplace,'Umum'), orderTotal, paidAmount, paymentStatus
+             FROM PurchaseOrder WHERE isDeleted = 0 ORDER BY createdAt DESC LIMIT 120"
+        };
+        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
+        let mut rows = if let Some(p) = pid {
+            stmt.query(params![p])
+        } else {
+            stmt.query([])
+        }
+        .map_err(|e| e.to_string())?;
+        let mut idx = 0usize;
+        while let Some(r) = rows.next().map_err(|e| e.to_string())? {
+            if idx == 0 {
+                canvas.draw_table_header(&format!(
+                    "{:<16} {:<10} {:<16} {:<13} {:>14} {:>14} {:>7}",
+                    "ID Transaksi", "Tanggal", "Nama Pembeli", "Marketplace", "Total", "Dibayar", "Status"
+                ));
+            }
+            let po_id: String = r.get(0).unwrap_or_default();
+            let tid: String = r.get(1).unwrap_or_default();
+            let dt: String = r.get(2).unwrap_or_default();
+            let buyer: String = r.get(3).unwrap_or_else(|_| "-".to_string());
+            let mkt: String = r.get(4).unwrap_or_default();
+            let tot: i64 = r.get(5).unwrap_or(0);
+            let paid: i64 = r.get(6).unwrap_or(0);
+            let st: String = r.get(7).unwrap_or_default();
+
+            canvas.draw_row(
+                &format!(
+                    "{:<16} {:<10} {:<16} {:<13} {:>14} {:>14} {:>7}",
+                    trunc(&tid, 16),
+                    trunc(&dt, 10),
+                    trunc(&buyer, 16),
+                    trunc(&mkt, 13),
+                    format_idr(tot),
+                    format_idr(paid),
+                    trunc(&st, 7)
+                ),
+                idx % 2 == 1,
+                true,
+            );
+
+            // Item breakdown for readability
+            if let Ok(mut item_stmt) = conn.prepare(
+                "SELECT productName, category, quantity, allocatedTotal FROM PurchaseItem WHERE orderId = ?1",
+            ) {
+                if let Ok(mut item_rows) = item_stmt.query(params![po_id]) {
+                    while let Ok(Some(ir)) = item_rows.next() {
+                        let pname: String = ir.get(0).unwrap_or_default();
+                        let cat: String = ir.get(1).unwrap_or_default();
+                        let qty: i64 = ir.get(2).unwrap_or(1);
+                        let alloc: i64 = ir.get(3).unwrap_or(0);
+                        canvas.draw_sub_row(&format!(
+                            "  - {} [{}] ({}x) = {}",
+                            trunc(&pname, 44),
+                            trunc(&cat, 16),
+                            qty,
+                            format_idr(alloc)
+                        ));
+                    }
+                }
+            }
+            idx += 1;
+        }
+        if idx == 0 {
+            canvas.draw_row("Belum ada Purchase Order.", false, false);
+        }
+    }
+
+    // 4. Direct Expenses (with Nama Pembeli)
+    canvas.draw_section("4. PENGELUARAN LANGSUNG (NON-PO)");
+    {
+        let sql = if pid.is_some() {
+            "SELECT expenseNumber, expenseDate, COALESCE(purchaserName,'-'), title, amount, paymentStatus
+             FROM DirectExpense WHERE isDeleted = 0 AND projectId = ?1 ORDER BY createdAt DESC LIMIT 120"
+        } else {
+            "SELECT expenseNumber, expenseDate, COALESCE(purchaserName,'-'), title, amount, paymentStatus
+             FROM DirectExpense WHERE isDeleted = 0 ORDER BY createdAt DESC LIMIT 120"
+        };
+        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
+        let mut rows = if let Some(p) = pid {
+            stmt.query(params![p])
+        } else {
+            stmt.query([])
+        }
+        .map_err(|e| e.to_string())?;
+        let mut idx = 0usize;
+        while let Some(r) = rows.next().map_err(|e| e.to_string())? {
+            if idx == 0 {
+                canvas.draw_table_header(&format!(
+                    "{:<15} {:<10} {:<16} {:<24} {:>15} {:>8}",
+                    "No. Biaya", "Tanggal", "Nama Pembeli", "Keterangan", "Jumlah", "Status"
+                ));
+            }
+            let num: String = r.get(0).unwrap_or_default();
+            let dt: String = r.get(1).unwrap_or_default();
+            let buyer: String = r.get(2).unwrap_or_else(|_| "-".to_string());
+            let title: String = r.get(3).unwrap_or_default();
+            let amt: i64 = r.get(4).unwrap_or(0);
+            let st: String = r.get(5).unwrap_or_default();
+            canvas.draw_row(
+                &format!(
+                    "{:<15} {:<10} {:<16} {:<24} {:>15} {:>8}",
+                    trunc(&num, 15),
+                    trunc(&dt, 10),
+                    trunc(&buyer, 16),
+                    trunc(&title, 24),
+                    format_idr(amt),
+                    trunc(&st, 8)
+                ),
+                idx % 2 == 1,
+                false,
+            );
+            idx += 1;
+        }
+        if idx == 0 {
+            canvas.draw_row("Belum ada Pengeluaran Langsung.", false, false);
+        }
+    }
+
+    // 5. Payments
+    canvas.draw_section("5. RIWAYAT PEMBAYARAN");
+    {
+        let sql = if pid.is_some() {
+            "SELECT p.paymentNumber, COALESCE(p.paymentDate,''), COALESCE(p.paidBy,'-'), COALESCE(p.paymentMethod,'-'), p.amount, p.status
+             FROM Payment p
+             LEFT JOIN PurchaseOrder po ON p.purchaseOrderId = po.id
+             LEFT JOIN DirectExpense de ON p.directExpenseId = de.id
+             WHERE COALESCE(po.projectId, de.projectId) = ?1
+             ORDER BY p.createdAt DESC LIMIT 120"
+        } else {
+            "SELECT paymentNumber, COALESCE(paymentDate,''), COALESCE(paidBy,'-'), COALESCE(paymentMethod,'-'), amount, status
+             FROM Payment ORDER BY createdAt DESC LIMIT 120"
+        };
+        let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
+        let mut rows = if let Some(p) = pid {
+            stmt.query(params![p])
+        } else {
+            stmt.query([])
+        }
+        .map_err(|e| e.to_string())?;
+        let mut idx = 0usize;
+        while let Some(r) = rows.next().map_err(|e| e.to_string())? {
+            if idx == 0 {
+                canvas.draw_table_header(&format!(
+                    "{:<16} {:<10} {:<18} {:<15} {:>15} {:>9}",
+                    "No. Bayar", "Tanggal", "Dibayar Oleh", "Metode", "Jumlah", "Status"
+                ));
+            }
+            let num: String = r.get(0).unwrap_or_default();
+            let dt: String = r.get(1).unwrap_or_default();
+            let paid_by: String = r.get(2).unwrap_or_else(|_| "-".to_string());
+            let method: String = r.get(3).unwrap_or_else(|_| "-".to_string());
+            let amt: i64 = r.get(4).unwrap_or(0);
+            let st: String = r.get(5).unwrap_or_default();
+            canvas.draw_row(
+                &format!(
+                    "{:<16} {:<10} {:<18} {:<15} {:>15} {:>9}",
+                    trunc(&num, 16),
+                    trunc(&dt, 10),
+                    trunc(&paid_by, 18),
+                    trunc(&method, 15),
+                    format_idr(amt),
+                    trunc(&st, 9)
+                ),
+                idx % 2 == 1,
+                false,
+            );
+            idx += 1;
+        }
+        if idx == 0 {
+            canvas.draw_row("Belum ada pembayaran tercatat.", false, false);
+        }
+    }
+
+    let page_streams = canvas.finish(&actor.name, &generated_at, &db_seal_short, &doc_hash_short);
+    let total_pages = page_streams.len();
+
     let mut file_id_hash = Sha256::new();
     file_id_hash.update(doc_hash.as_bytes());
     let file_id_digest = file_id_hash.finalize();
@@ -450,14 +641,6 @@ pub fn generate_pdf_report(
     let owner_pw = format!("FRZ_OWN_{doc_hash_short}");
     let sec = PdfSecurity::new(owner_pw.as_bytes(), file_id);
 
-    // Object numbering:
-    // 1: Catalog
-    // 2: Pages
-    // 3: Font F1 (Courier)
-    // 4: Font F2 (Courier-Bold)
-    // 5: Info
-    // 6: Encrypt
-    // 7..(7+2*total_pages): Page + Content pairs
     let mut objects: Vec<(u32, Vec<u8>)> = Vec::new();
     let mut page_refs = String::new();
     for i in 0..total_pages {
