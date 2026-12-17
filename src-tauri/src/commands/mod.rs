@@ -1,0 +1,11 @@
+pub mod activity;
+pub mod auth;
+pub mod budgets;
+pub mod dashboard;
+pub mod documents;
+pub mod expenses;
+pub mod incomes;
+pub mod payments;
+pub mod projects;
+pub mod purchases;
+pub mod reports;
