@@ -6,9 +6,11 @@ import {
   PlusCircle,
   Receipt,
   ShoppingBag,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Wallet,
+  X,
 } from "lucide-react";
 import {
   Bar,
@@ -23,6 +25,7 @@ import {
   YAxis,
 } from "recharts";
 import { useApp } from "../context/AppContext";
+import { CHANGELOG_ENTRIES } from "../data/changelog";
 import { formatCompactRupiah, formatDate, formatPercent, formatRupiah } from "../lib/formatters";
 import { api } from "../lib/tauri";
 import type {
@@ -46,7 +49,15 @@ const CHART_COLORS = [
 ];
 
 export const DashboardPage: React.FC = () => {
-  const { activeProjectId, refreshTick, setActivePage, toast } = useApp();
+  const {
+    activeProjectId,
+    refreshTick,
+    setActivePage,
+    toast,
+    changelogPinned,
+    setChangelogPinned,
+    setChangelogOpen,
+  } = useApp();
   const [summary, setSummary] = useState<MasterSummaryMetrics | null>(null);
   const [categories, setCategories] = useState<CategoryBudgetAnalysis[]>([]);
   const [alerts, setAlerts] = useState<BudgetAlert[]>([]);
@@ -94,8 +105,41 @@ export const DashboardPage: React.FC = () => {
     summary.totalRealizedExpenses === 0 &&
     summary.totalIncome === 0;
 
+  const latestChangelog = CHANGELOG_ENTRIES[0];
+
   return (
     <div className="space-y-6">
+      {/* Pinned Changelog Ribbon Tag */}
+      {changelogPinned && latestChangelog && (
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold shrink-0">
+              <Sparkles className="w-3 h-3" />
+              v{latestChangelog.version}
+            </span>
+            <span className="text-xs font-semibold text-slate-800 truncate">
+              {latestChangelog.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setChangelogOpen(true)}
+              className="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-blue-700 text-xs font-semibold hover:bg-blue-100/60"
+            >
+              Lihat Changelog
+            </button>
+            <button
+              onClick={() => setChangelogPinned(false)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-blue-100"
+              title="Lepas pita changelog"
+              aria-label="Lepas pita changelog"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Empty DB Onboarding Banner */}
       {isEmptyDb && (
         <div className="bg-navy-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

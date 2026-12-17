@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../lib/tauri";
+import { APP_VERSION } from "../data/changelog";
 import type { PageId, Project, SessionUser, UpdateCheckResult } from "../types";
 
 export interface ToastMessage {
@@ -38,6 +39,11 @@ interface AppContextValue {
   updateModalOpen: boolean;
   setUpdateModalOpen: (open: boolean) => void;
   checkForUpdate: (manual?: boolean) => Promise<void>;
+  changelogOpen: boolean;
+  setChangelogOpen: (open: boolean) => void;
+  changelogPinned: boolean;
+  setChangelogPinned: (pinned: boolean) => void;
+  markChangelogSeen: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -55,6 +61,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [changelogPinned, setChangelogPinnedState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("franzreport_pinned_changelog") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const setChangelogPinned = useCallback((pinned: boolean) => {
+    setChangelogPinnedState(pinned);
+    try {
+      localStorage.setItem("franzreport_pinned_changelog", pinned ? "1" : "0");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const markChangelogSeen = useCallback(() => {
+    try {
+      localStorage.setItem("franzreport_last_seen_version", APP_VERSION);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      const seen = localStorage.getItem("franzreport_last_seen_version");
+      if (seen !== APP_VERSION) {
+        setChangelogOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [currentUser]);
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -190,6 +233,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateModalOpen,
       setUpdateModalOpen,
       checkForUpdate,
+      changelogOpen,
+      setChangelogOpen,
+      changelogPinned,
+      setChangelogPinned,
+      markChangelogSeen,
     }),
     [
       authLoading,
@@ -211,6 +259,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       checkingUpdate,
       updateModalOpen,
       checkForUpdate,
+      changelogOpen,
+      changelogPinned,
+      setChangelogPinned,
+      markChangelogSeen,
     ]
   );
 
