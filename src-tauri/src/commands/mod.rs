@@ -9,3 +9,4 @@ pub mod payments;
 pub mod projects;
 pub mod purchases;
 pub mod reports;
+pub mod updater;

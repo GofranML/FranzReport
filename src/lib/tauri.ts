@@ -19,6 +19,7 @@ import type {
   PurchaseOrder,
   RecentActivityResponse,
   SessionUser,
+  UpdateCheckResult,
 } from "../types";
 
 export const api = {
@@ -215,6 +216,14 @@ export const api = {
   getDbInfo: () => invoke<DbInfo>("get_db_info"),
   listActivityLogs: (limit?: number) =>
     invoke<ActivityLog[]>("list_activity_logs", { limit: limit ?? 100 }),
+
+  // Auto-Updater
+  checkForUpdate: () => invoke<UpdateCheckResult>("check_for_update"),
+  installUpdate: (params: {
+    downloadUrl: string;
+    assetName: string;
+    latestVersion: string;
+  }) => invoke<string>("install_update", params),
 
   // Native Dialogs & Opener
   pickFile: (filters?: { name: string; extensions: string[] }[]) =>

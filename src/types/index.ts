@@ -234,6 +234,19 @@ export interface DbInfo {
   sealHashShort?: string | null;
 }
 
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  releaseUrl: string;
+  assetName: string;
+  assetSize: number;
+  downloadUrl: string;
+  publishedAt: string;
+}
+
 export type PageId =
   | "dashboard"
   | "projects"

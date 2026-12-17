@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../lib/tauri";
-import type { PageId, Project, SessionUser } from "../types";
+import type { PageId, Project, SessionUser, UpdateCheckResult } from "../types";
 
 export interface ToastMessage {
   id: string;
@@ -33,6 +33,11 @@ interface AppContextValue {
   dismissToast: (id: string) => void;
   commandOpen: boolean;
   setCommandOpen: (open: boolean) => void;
+  updateInfo: UpdateCheckResult | null;
+  checkingUpdate: boolean;
+  updateModalOpen: boolean;
+  setUpdateModalOpen: (open: boolean) => void;
+  checkForUpdate: (manual?: boolean) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -47,6 +52,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [refreshTick, setRefreshTick] = useState(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -119,11 +127,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [dismissToast]
   );
 
-  const toast = {
-    success: (title: string, description?: string) => pushToast("success", title, description),
-    error: (title: string, description?: string) => pushToast("error", title, description),
-    info: (title: string, description?: string) => pushToast("info", title, description),
-  };
+  const toast = useMemo(
+    () => ({
+      success: (title: string, description?: string) => pushToast("success", title, description),
+      error: (title: string, description?: string) => pushToast("error", title, description),
+      info: (title: string, description?: string) => pushToast("info", title, description),
+    }),
+    [pushToast]
+  );
+
+  const checkForUpdate = useCallback(
+    async (manual = false) => {
+      try {
+        setCheckingUpdate(true);
+        const res = await api.checkForUpdate();
+        setUpdateInfo(res);
+        if (res.hasUpdate) {
+          setUpdateModalOpen(true);
+        } else if (manual) {
+          toast.info("Aplikasi Sudah Terbaru", `Anda menggunakan versi v${res.currentVersion}.`);
+        }
+      } catch (err) {
+        if (manual) {
+          toast.error("Gagal memeriksa pembaruan", String(err));
+        }
+      } finally {
+        setCheckingUpdate(false);
+      }
+    },
+    [toast]
+  );
+
+  useEffect(() => {
+    checkForUpdate(false);
+  }, [checkForUpdate]);
 
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
 
@@ -148,6 +185,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dismissToast,
       commandOpen,
       setCommandOpen,
+      updateInfo,
+      checkingUpdate,
+      updateModalOpen,
+      setUpdateModalOpen,
+      checkForUpdate,
     }),
     [
       authLoading,
@@ -165,6 +207,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toast,
       dismissToast,
       commandOpen,
+      updateInfo,
+      checkingUpdate,
+      updateModalOpen,
+      checkForUpdate,
     ]
   );
 

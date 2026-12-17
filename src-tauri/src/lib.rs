@@ -77,6 +77,8 @@ pub fn run() {
             commands::auth::list_accounts,
             commands::auth::create_finance_account,
             commands::auth::delete_account,
+            commands::updater::check_for_update,
+            commands::updater::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FranzReport");
@@ -190,5 +192,16 @@ mod tests {
         assert!(conn.execute("DELETE FROM Account WHERE id = 'a1'", []).is_err());
 
         let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[test]
+    fn test_updater_semver_comparison() {
+        use crate::commands::updater::{is_newer_version, parse_semver};
+        assert_eq!(parse_semver("v2.1.0"), (2, 1, 0));
+        assert_eq!(parse_semver("2.0.1"), (2, 0, 1));
+        assert!(is_newer_version("v2.1.0", "2.0.1"));
+        assert!(is_newer_version("2.0.2", "2.0.1"));
+        assert!(!is_newer_version("2.0.1", "2.0.1"));
+        assert!(!is_newer_version("2.0.0", "2.0.1"));
     }
 }

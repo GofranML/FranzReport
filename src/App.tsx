@@ -4,6 +4,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { Header } from "./components/layout/Header";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { CommandPalette } from "./components/ui/CommandPalette";
+import { UpdateModal } from "./components/ui/UpdateModal";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { PurchasesPage } from "./pages/PurchasesPage";
@@ -87,6 +88,7 @@ export function App() {
     <AppProvider>
       <AppShell />
       <ToastContainer />
+      <UpdateModal />
     </AppProvider>
   );
 }

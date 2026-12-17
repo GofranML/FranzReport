@@ -389,3 +389,18 @@ pub struct DbInfo {
     pub last_sealed_at: Option<String>,
     pub seal_hash_short: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCheckResult {
+    pub current_version: String,
+    pub latest_version: String,
+    pub has_update: bool,
+    pub release_name: String,
+    pub release_notes: String,
+    pub release_url: String,
+    pub asset_name: String,
+    pub asset_size: u64,
+    pub download_url: String,
+    pub published_at: String,
+}

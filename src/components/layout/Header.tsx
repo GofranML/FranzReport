@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ArrowDownToLine,
   ChevronDown,
   FolderKanban,
   Layers,
@@ -37,6 +38,10 @@ export const Header: React.FC = () => {
     refreshTick,
     triggerRefresh,
     setCommandOpen,
+    updateInfo,
+    checkingUpdate,
+    setUpdateModalOpen,
+    checkForUpdate,
   } = useApp();
 
   const [summary, setSummary] = useState<MasterSummaryMetrics | null>(null);
@@ -174,6 +179,26 @@ export const Header: React.FC = () => {
               </span>
             </div>
           </div>
+        )}
+
+        {updateInfo?.hasUpdate ? (
+          <button
+            onClick={() => setUpdateModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+            title={`Update ke v${updateInfo.latestVersion}`}
+          >
+            <ArrowDownToLine className="w-3.5 h-3.5" />
+            <span>Update v{updateInfo.latestVersion}</span>
+          </button>
+        ) : (
+          <button
+            onClick={() => checkForUpdate(true)}
+            disabled={checkingUpdate}
+            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+            title="Cek Pembaruan"
+          >
+            <ArrowDownToLine className="w-4 h-4" />
+          </button>
         )}
 
         <button
