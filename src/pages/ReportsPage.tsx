@@ -16,7 +16,7 @@ import { api } from "../lib/tauri";
 import type { DbInfo } from "../types";
 
 export const ReportsPage: React.FC = () => {
-  const { activeProjectId, projects, currentUser, refreshTick, triggerRefresh, toast } = useApp();
+  const { activeProjectId, projects, refreshTick, triggerRefresh, toast } = useApp();
   const [exportProjectId, setExportProjectId] = useState<string | null>(activeProjectId);
   const [dbInfo, setDbInfo] = useState<DbInfo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,24 +80,6 @@ export const ReportsPage: React.FC = () => {
     } catch (err) {
       toast.error("Upload Database Ditolak", String(err));
       await triggerRefresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleLegacyImport = async () => {
-    const picked = await api.pickFile([{ name: "Legacy SQLite DB", extensions: ["db", "sqlite"] }]);
-    if (!picked || typeof picked !== "string") return;
-    try {
-      setBusy(true);
-      const res = await api.importLegacyDatabase(picked);
-      toast.success(
-        "Migrasi Aplikasi Lama Berhasil",
-        `${res.projects} proyek, ${res.purchaseOrders} PO, ${res.directExpenses} pengeluaran, ${res.payments} pembayaran, ${res.documents} dokumen.`
-      );
-      await triggerRefresh();
-    } catch (err) {
-      toast.error("Gagal migrasi database lama", String(err));
     } finally {
       setBusy(false);
     }
@@ -273,30 +255,6 @@ export const ReportsPage: React.FC = () => {
           atau hasil modifikasi eksternal akan ditolak otomatis dan dicatat ke Log Aktivitas.
         </p>
       </div>
-
-      {/* Developer-Only Legacy Migration */}
-      {currentUser?.role === "DEVELOPER" && (
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Migrasi Aplikasi Lama (Khusus Developer)
-            </h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-              Impor satu kali file <code className="bg-slate-200/70 px-1 rounded">financial.db</code> dari
-              aplikasi web lama beserta seluruh metadata asli (ID, tanggal, timestamp, log, dan folder{" "}
-              <code className="bg-slate-200/70 px-1 rounded">uploads/</code>).
-            </p>
-          </div>
-          <button
-            disabled={busy}
-            onClick={handleLegacyImport}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 shrink-0"
-          >
-            <Upload className="w-4 h-4" />
-            Impor financial.db Lama
-          </button>
-        </div>
-      )}
     </div>
   );
 };

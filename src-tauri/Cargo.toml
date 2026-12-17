@@ -1,6 +1,6 @@
 [package]
 name = "franzreport"
-version = "2.1.2"
+version = "2.1.3"
 description = "FranzReport — Multi-Project Financial Management Platform"
 authors = ["FranzReport"]
 edition = "2021"
