@@ -39,6 +39,6 @@ jobs:
             Rilis resmi **FranzReport ${{ github.ref_name }}** untuk Windows (x64).
 
             ### Unduhan
-            - **Installer Windows (64-bit)**: `FranzReport_2.1.1_x64-setup.exe`
+            - **Installer Windows (64-bit)**: `FranzReport_2.1.2_x64-setup.exe`
           releaseDraft: false
           prerelease: false

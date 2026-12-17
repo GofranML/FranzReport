@@ -188,9 +188,19 @@ pub fn install_update(
         return Err("Ukuran file installer tidak valid (terlalu kecil).".into());
     }
 
-    // 3. Launch NSIS installer (/P = passive in-place upgrade, keeps %APPDATA% intact)
-    new_hidden_command(&installer_str)
-        .arg("/P")
+    // 3. Launch NSIS installer silently (/S) via detached helper script, then relaunch app
+    let current_exe = std::env::current_exe()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let script_path = temp_dir.join("apply_update.cmd");
+    let script_content = format!(
+        "@echo off\r\ntimeout /t 2 /nobreak >nul\r\nstart /wait \"\" \"{installer_str}\" /S\r\nif exist \"{current_exe}\" start \"\" \"{current_exe}\"\r\n"
+    );
+    std::fs::write(&script_path, script_content)
+        .map_err(|e| format!("Gagal menyiapkan skrip pembaruan: {e}"))?;
+
+    new_hidden_command("cmd.exe")
+        .args(["/C", &script_path.to_string_lossy()])
         .spawn()
         .map_err(|e| format!("Gagal menjalankan installer pembaruan: {e}"))?;
 

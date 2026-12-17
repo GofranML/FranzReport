@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/GofranML/FranzReport/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v2.1.1-2563EB?style=for-the-badge" alt="Release v2.1.1" />
+    <img src="https://img.shields.io/badge/Release-v2.1.2-2563EB?style=for-the-badge" alt="Release v2.1.2" />
   </a>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-0F172A?style=for-the-badge" alt="Windows x64" />
   <img src="https://img.shields.io/badge/Built%20With-Rust%20%2B%20Tauri%20v2-EA580C?style=for-the-badge" alt="Rust + Tauri v2" />
@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GofranML/FranzReport/releases/download/v2.1.1/FranzReport_2.1.1_x64-setup.exe">
-    <strong>⬇️ Download Installer Windows (FranzReport_2.1.1_x64-setup.exe)</strong>
+  <a href="https://github.com/GofranML/FranzReport/releases/download/v2.1.2/FranzReport_2.1.2_x64-setup.exe">
+    <strong>⬇️ Download Installer Windows (FranzReport_2.1.2_x64-setup.exe)</strong>
   </a>
   &nbsp;·&nbsp;
   <a href="https://github.com/GofranML/FranzReport/releases/latest">
@@ -65,7 +65,7 @@
 
 ## Panduan Instalasi & Migrasi Data Lama
 
-1. Unduh dan jalankan [`FranzReport_2.1.1_x64-setup.exe`](https://github.com/GofranML/FranzReport/releases/download/v2.1.1/FranzReport_2.1.1_x64-setup.exe) untuk menginstal aplikasi.
+1. Unduh dan jalankan [`FranzReport_2.1.2_x64-setup.exe`](https://github.com/GofranML/FranzReport/releases/download/v2.1.2/FranzReport_2.1.2_x64-setup.exe) untuk menginstal aplikasi.
 2. Pada saat pertama kali dibuka, daftarkan **Akun Developer Pertama** (Nama Lengkap + PIN 4–8 digit).
 3. *(Opsional — Migrasi dari aplikasi web lama)*:
    - Buka menu **Laporan & Database** → **Migrasi Aplikasi Lama (Khusus Developer)**.
